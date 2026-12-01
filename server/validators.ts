@@ -19,6 +19,7 @@ import { sanitizeEmail, sanitizeString } from "./security.js";
  */
 export const emailSchema = z
   .string("Email is required")
+  .trim()
   .email("Invalid email format")
   .max(254, "Email must be less than 254 characters")
   .transform(sanitizeEmail);
@@ -291,7 +292,7 @@ export function validateInput<T>(
     return schema.parse(data);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.warn("[validation] Validation error:", error.issues);
+      console.warn(`[validation] Rejected input (${error.issues.length} issue(s))`);
     }
     return null;
   }

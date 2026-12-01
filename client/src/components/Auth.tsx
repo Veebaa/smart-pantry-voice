@@ -64,7 +64,9 @@ export const Auth = () => {
         <CardContent>
           <form onSubmit={handleAuth} className="space-y-4">
             <div className="space-y-2">
+              <label className="sr-only" htmlFor="auth-email">Email</label>
               <Input
+                id="auth-email"
                 type="email"
                 placeholder="Email"
                 value={email}
@@ -79,7 +81,9 @@ export const Auth = () => {
               )}
             </div>
             <div className="space-y-2">
+              <label className="sr-only" htmlFor="auth-password">Password</label>
               <Input
+                id="auth-password"
                 type="password"
                 placeholder="Password (min 8 chars, uppercase, lowercase, number)"
                 value={password}
