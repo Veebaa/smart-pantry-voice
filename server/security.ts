@@ -243,20 +243,15 @@ export function securityHeadersMiddleware(
 // 🧹 INPUT SANITIZATION
 // ============================================================================
 
-/**
- * Remove potentially dangerous characters from email
- * Validates email format per RFC 5322 (simplified)
- */
+/** Normalize an email address after its validation schema has checked its format. */
 export function sanitizeEmail(email: string): string {
   return email
     .toLowerCase()
-    .trim()
-    .replace(/[<>\"()]/g, ""); // Remove common injection characters
+    .trim();
 }
 
 /**
- * Sanitize string input to prevent XSS
- * Removes/escapes HTML special characters
+ * Escape plain text for an HTML text context. This is not an arbitrary-HTML sanitizer.
  */
 export function sanitizeString(input: string): string {
   return input

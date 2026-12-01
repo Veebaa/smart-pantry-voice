@@ -115,7 +115,7 @@ This project implements OWASP security best practices:
 - **CSRF Protection**: Token-based CSRF prevention with constant-time comparison
 - **CSRF Token Storage**: The session-bound CSRF token is kept in sessionStorage and sent on authenticated state-changing requests; it is not an authentication token.
 - **Secure Cookies**: HttpOnly, Secure (HTTPS), SameSite=Strict flags
-- **Input Validation**: Zod schemas with sanitization against XSS/SQL injection
+- **Input Validation**: Zod request schemas trim and validate email addresses before lowercasing; plain-text fields escape HTML markup delimiters. This is not arbitrary-HTML sanitization; Drizzle parameterizes database queries.
 - **Security Headers**: X-Frame-Options, CSP, X-Content-Type-Options, Referrer-Policy, and Permissions-Policy. Microphone access is allowed for this origin for voice input; geolocation and camera remain disabled.
 - **Audit Logging**: Security event tracking for authentication failures and rate limits
 - **Credentialed CORS**: Production browser origins are explicitly configured with the comma-separated `CORS_ALLOWED_ORIGINS` environment variable. No production origin is assumed; development allows localhost and loopback origins.
@@ -309,7 +309,7 @@ See `.github/workflows/ci.yml` for details.
 - ✅ **Password Security**: Minimum 8 characters with uppercase, lowercase, and numbers
 - ✅ **Rate Limiting**: Prevents brute force attacks on auth endpoints
 - ✅ **CSRF Protection**: Token-based CSRF prevention
-- ✅ **XSS Prevention**: Input sanitization and Content Security Policy
+- ✅ **XSS Mitigations**: Plain-text escaping, React text rendering, and Content Security Policy; the application does not claim to sanitize arbitrary HTML
 - ✅ **SQL Injection Prevention**: Parameterized queries via Drizzle ORM
 - ✅ **Secure Session Cookies**: HttpOnly, Secure, SameSite=Strict
 - ✅ **Audit Logging**: Security event tracking

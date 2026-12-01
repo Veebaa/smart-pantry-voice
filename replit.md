@@ -245,8 +245,7 @@ The project includes a GitHub Actions workflow (`.github/workflows/ci.yml`) that
 - **Rate Limiting**: 
   - Auth endpoints: 5 requests/minute per IP
   - Login attempts: 10 requests/15 minutes per IP (stricter)
-- **Input Validation**: Zod schemas with type-safe parsing
-- **Input Sanitization**: HTML entity escaping, email/string/number validation
+- **Input Validation**: Zod validates request data with type-safe parsing; email addresses are trimmed, validated, and lowercased, and plain-text fields escape HTML delimiters. This escaping is not an arbitrary-HTML sanitizer. Drizzle parameterizes database queries.
 - **CSRF Protection**: Token-based CSRF prevention with 1-hour expiration
 - **Security Headers**:
   - X-Frame-Options: DENY (clickjacking prevention)
@@ -270,7 +269,7 @@ npm test -- tests/unit/server/security.test.ts
 
 Tests cover:
 - CSRF token generation and validation
-- Input sanitization (XSS, SQL injection prevention)
+- Zod request validation, plain-text HTML escaping, and Content Security Policy; Drizzle parameterizes database queries. Plain-text escaping is not arbitrary-HTML sanitization.
 - Secure cookie configuration
 - Attack prevention (email enumeration, injection attacks)
 

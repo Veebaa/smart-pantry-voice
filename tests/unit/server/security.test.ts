@@ -13,6 +13,8 @@ import {
   getSecurityLog,
 } from '../../../server/security.js';
 import type { Request, Response } from 'express';
+import { JSDOM } from 'jsdom';
+import { emailSchema } from '../../../server/validators.js';
 
 describe('safe error and security logging', () => {
   it('does not expose internal error details to clients', () => {
@@ -140,8 +142,10 @@ describe('Input Sanitization', () => {
       expect(sanitizeEmail('Test@Example.COM')).toBe('test@example.com');
     });
 
-    it('should remove dangerous characters', () => {
-      expect(sanitizeEmail('test<script>@example.com')).toBe('test@example.com');
+    it('should not rewrite malformed input into a different valid address', () => {
+      const malformedEmail = 'test<script>@example.com';
+      expect(sanitizeEmail(malformedEmail)).toBe(malformedEmail);
+      expect(emailSchema.safeParse(malformedEmail).success).toBe(false);
     });
 
     it('should trim whitespace', () => {
@@ -302,15 +306,20 @@ describe('Attack Prevention', () => {
     it('should prevent script injection via sanitization', () => {
       const payload = '<img src=x onerror="alert(\'xss\')">';
       const sanitized = sanitizeString(payload);
-      expect(sanitized).not.toContain('<img');
-      expect(sanitized).not.toContain('onerror');
+      const document = new JSDOM(`<body>${sanitized}</body>`).window.document;
+
+      expect(document.querySelector('img')).toBeNull();
+      expect(document.querySelector('[onerror]')).toBeNull();
+      expect(document.body.textContent).toBe(payload);
     });
 
-    it('should prevent HTML entity injection', () => {
+    it('should keep entity-encoded markup as text', () => {
       const payload = '&lt;script&gt;alert("xss")&lt;/script&gt;';
       const sanitized = sanitizeString(payload);
-      // Should still be safe after sanitization
-      expect(sanitized.toLowerCase()).not.toContain('script');
+      const document = new JSDOM(`<body>${sanitized}</body>`).window.document;
+
+      expect(document.querySelector('script')).toBeNull();
+      expect(document.body.textContent).toBe('<script>alert("xss")</script>');
     });
   });
 
