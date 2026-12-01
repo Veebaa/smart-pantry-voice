@@ -216,6 +216,7 @@ Scripts use npm and the committed `package-lock.json`:
 ```bash
 # Development
 npm run dev                 # Start dev server with hot reload
+npm run dev:e2e             # Start the E2E server without Node watch mode
 npm run build              # Production build
 npm run start              # Start production server
 
