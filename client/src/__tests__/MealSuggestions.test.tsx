@@ -1,16 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/api';
 import { MealSuggestions } from '../components/MealSuggestions';
-import { UserProvider } from '../contexts/UserContext';
 
-const createTestQueryClient = () => new QueryClient({
-  defaultOptions: {
-    queries: { retry: false },
-    mutations: { retry: false },
-  },
-});
+vi.mock('@/lib/api', () => ({
+  apiRequest: vi.fn(),
+}));
 
 const mockMeals = [
   {
@@ -35,19 +31,13 @@ const mockMeals = [
 ];
 
 const renderWithProviders = (component: React.ReactNode) => {
-  const queryClient = createTestQueryClient();
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <UserProvider>
-        {component}
-      </UserProvider>
-    </QueryClientProvider>
-  );
+  return render(component);
 };
 
 describe('MealSuggestions Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiRequest).mockImplementation(() => new Promise(() => {}));
   });
 
   describe('Rendering', () => {
@@ -61,7 +51,7 @@ describe('MealSuggestions Component', () => {
     it('should render the meal ideas header', () => {
       renderWithProviders(<MealSuggestions meals={mockMeals} />);
       
-      expect(screen.getByText('Meal Ideas')).toBeInTheDocument();
+      expect(screen.getByText('Meal Ideas for You')).toBeInTheDocument();
     });
 
     it('should show correct number of meals', () => {

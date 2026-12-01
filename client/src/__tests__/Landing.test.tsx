@@ -1,26 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Landing } from '../components/Landing';
-import { UserProvider } from '../contexts/UserContext';
 
-const createTestQueryClient = () => new QueryClient({
-  defaultOptions: {
-    queries: { retry: false },
-    mutations: { retry: false },
-  },
-});
+vi.mock('@/contexts/UserContext', () => ({
+  useUser: () => ({ login: vi.fn(), signup: vi.fn() }),
+}));
 
 const renderWithProviders = (component: React.ReactNode) => {
-  const queryClient = createTestQueryClient();
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <UserProvider>
-        {component}
-      </UserProvider>
-    </QueryClientProvider>
-  );
+  return render(component);
 };
 
 describe('Landing Component', () => {
@@ -35,7 +23,7 @@ describe('Landing Component', () => {
     it('should have Get Started button in header', () => {
       renderWithProviders(<Landing />);
       
-      expect(screen.getByTestId('button-get-started-header')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Get Started' })).toBeInTheDocument();
     });
 
     it('should have theme toggle', () => {
@@ -122,8 +110,8 @@ describe('Landing Component', () => {
     it('should contain Auth component', () => {
       renderWithProviders(<Landing />);
       
-      expect(screen.getByTestId('input-email')).toBeInTheDocument();
-      expect(screen.getByTestId('input-password')).toBeInTheDocument();
+      expect(screen.getByLabelText('Email')).toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toBeInTheDocument();
     });
   });
 
@@ -134,7 +122,7 @@ describe('Landing Component', () => {
       
       renderWithProviders(<Landing />);
       
-      const getStartedButton = screen.getByTestId('button-get-started-header');
+      const getStartedButton = screen.getByRole('button', { name: 'Get Started' });
       fireEvent.click(getStartedButton);
       
       expect(scrollIntoViewMock).toHaveBeenCalled();

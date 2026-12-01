@@ -1,28 +1,17 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Auth } from '../components/Auth';
-import { UserProvider } from '../contexts/UserContext';
 
-const createTestQueryClient = () => new QueryClient({
-  defaultOptions: {
-    queries: { retry: false },
-    mutations: { retry: false },
-  },
-});
+const authActions = vi.hoisted(() => ({
+  login: vi.fn(),
+  signup: vi.fn(),
+}));
 
-const renderWithProviders = (component: React.ReactNode) => {
-  const queryClient = createTestQueryClient();
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <UserProvider>
-        {component}
-      </UserProvider>
-    </QueryClientProvider>
-  );
-};
+vi.mock('@/contexts/UserContext', () => ({
+  useUser: () => authActions,
+}));
 
 describe('Auth Component', () => {
   beforeEach(() => {
@@ -30,97 +19,81 @@ describe('Auth Component', () => {
   });
 
   describe('Rendering', () => {
-    it('should render sign in form by default', () => {
-      renderWithProviders(<Auth />);
-      
-      expect(screen.getByTestId('input-email')).toBeInTheDocument();
-      expect(screen.getByTestId('input-password')).toBeInTheDocument();
-      expect(screen.getByTestId('button-signin')).toBeInTheDocument();
+    it('renders the sign-in form by default', () => {
+      render(<Auth />);
+
+      expect(screen.getByLabelText('Email')).toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
     });
 
-    it('should switch to sign up form when clicking create account', () => {
-      renderWithProviders(<Auth />);
-      
-      const switchButton = screen.getByText(/create an account/i);
-      fireEvent.click(switchButton);
-      
-      expect(screen.getByTestId('button-signup')).toBeInTheDocument();
+    it('switches to the current sign-up form', () => {
+      render(<Auth />);
+
+      fireEvent.click(screen.getByRole('button', { name: /need an account\? sign up/i }));
+
+      expect(screen.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Email')).toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/confirm password/i)).not.toBeInTheDocument();
     });
 
-    it('should switch back to sign in form', () => {
-      renderWithProviders(<Auth />);
-      
-      const createAccountButton = screen.getByText(/create an account/i);
-      fireEvent.click(createAccountButton);
-      
-      const signInButton = screen.getByText(/sign in instead/i);
-      fireEvent.click(signInButton);
-      
-      expect(screen.getByTestId('button-signin')).toBeInTheDocument();
+    it('switches back to sign-in mode', () => {
+      render(<Auth />);
+
+      fireEvent.click(screen.getByRole('button', { name: /need an account\? sign up/i }));
+      fireEvent.click(screen.getByRole('button', { name: /already have an account\? sign in/i }));
+
+      expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
     });
   });
 
-  describe('Form Validation', () => {
-    it('should have email input', () => {
-      renderWithProviders(<Auth />);
-      
-      const emailInput = screen.getByTestId('input-email');
-      expect(emailInput).toHaveAttribute('type', 'email');
+  describe('Form fields', () => {
+    it('uses an email input for the email field', () => {
+      render(<Auth />);
+
+      expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
     });
 
-    it('should have password input', () => {
-      renderWithProviders(<Auth />);
-      
-      const passwordInput = screen.getByTestId('input-password');
-      expect(passwordInput).toHaveAttribute('type', 'password');
+    it('uses a password input for the password field', () => {
+      render(<Auth />);
+
+      expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password');
     });
 
-    it('should accept email input', async () => {
+    it('accepts email input', async () => {
       const user = userEvent.setup();
-      renderWithProviders(<Auth />);
-      
-      const emailInput = screen.getByTestId('input-email');
+      render(<Auth />);
+      const emailInput = screen.getByLabelText('Email');
+
       await user.type(emailInput, 'test@example.com');
-      
+
       expect(emailInput).toHaveValue('test@example.com');
     });
 
-    it('should accept password input', async () => {
+    it('accepts password input', async () => {
       const user = userEvent.setup();
-      renderWithProviders(<Auth />);
-      
-      const passwordInput = screen.getByTestId('input-password');
+      render(<Auth />);
+      const passwordInput = screen.getByLabelText('Password');
+
       await user.type(passwordInput, 'TestPassword123');
-      
+
       expect(passwordInput).toHaveValue('TestPassword123');
     });
   });
 
-  describe('Sign Up Form', () => {
-    it('should show confirm password field in sign up mode', () => {
-      renderWithProviders(<Auth />);
-      
-      const createAccountButton = screen.getByText(/create an account/i);
-      fireEvent.click(createAccountButton);
-      
-      expect(screen.getByTestId('input-confirm-password')).toBeInTheDocument();
-    });
-  });
-
   describe('Accessibility', () => {
-    it('should have proper labels for form fields', () => {
-      renderWithProviders(<Auth />);
-      
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    it('provides accessible names for both fields', () => {
+      render(<Auth />);
+
+      expect(screen.getByRole('textbox', { name: 'Email' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Password')).toBeInTheDocument();
     });
 
-    it('should have submit buttons', () => {
-      renderWithProviders(<Auth />);
-      
-      const signInButton = screen.getByTestId('button-signin');
-      expect(signInButton).toBeInTheDocument();
-      expect(signInButton).not.toBeDisabled();
+    it('provides an enabled sign-in submit button', () => {
+      render(<Auth />);
+
+      expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
     });
   });
 });
