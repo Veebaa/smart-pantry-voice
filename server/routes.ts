@@ -212,7 +212,13 @@ router.post("/api/pantry-items", requireAuth, async (req, res) => {
   try {
     const validatedData = insertPantryItemSchema.parse({ ...req.body, userId: req.user!.id });
     const isLow = isPantryItemLow(validatedData.currentQuantity, validatedData.lowStockThreshold);
-    const [item] = await db().insert(pantryItems).values({ ...validatedData, isLow } as any).returning();
+    const itemData = {
+      ...validatedData,
+      // drizzle-zod infers category as string; the table declares its allowed union.
+      category: validatedData.category as typeof pantryItems.$inferInsert.category,
+      isLow,
+    } satisfies typeof pantryItems.$inferInsert;
+    const [item] = await db().insert(pantryItems).values(itemData).returning();
     if (isLow) await addLowStockItemToShoppingList(item.userId, item.name);
     res.json(item);
   } catch (error: any) {
@@ -250,10 +256,15 @@ router.patch("/api/pantry-items/:id", requireAuth, async (req, res) => {
     const lowStockThreshold = validatedData.lowStockThreshold !== undefined
       ? validatedData.lowStockThreshold : existingItem.lowStockThreshold;
     const isLow = isPantryItemLow(currentQuantity, lowStockThreshold);
-    const updateData: any = { ...validatedData, isLow, updatedAt: new Date() };
-    if (validatedData.expiresAt !== undefined) {
-      updateData.expiresAt = validatedData.expiresAt ? new Date(validatedData.expiresAt) : null;
-    }
+    const { expiresAt, ...validatedItemData } = validatedData;
+    const updateData: Partial<typeof pantryItems.$inferInsert> = {
+      ...validatedItemData,
+      isLow,
+      updatedAt: new Date(),
+      ...(expiresAt !== undefined && {
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+      }),
+    };
     
     const [item] = await db().update(pantryItems)
       .set(updateData)
